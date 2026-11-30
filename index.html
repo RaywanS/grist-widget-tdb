@@ -102,6 +102,31 @@ h2.sec { font-size: 1rem; margin: 4px 0 8px 0; }
 .kinfo:hover .ktip, .kinfo:focus .ktip { display: block; }
 @media print { .kinfo { display: none !important; } }
 .kpi .s { font-size: .75rem; color: #3a3a3a; margin-top: 2px; }
+/* Bouton « voir les produits » : visible au survol de la ligne (ou au focus clavier) */
+.lb { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; color: #000091; opacity: 0; cursor: pointer; border-radius: 3px; }
+.bar:hover .lb, .lg:hover .lb, .lb:focus { opacity: 1; }
+.lb:hover { background: #e3e3fd; }
+@media (hover: none) { .lb { opacity: .45; } }
+/* Fenêtre « liste des produits » */
+.pop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; background: rgba(22, 22, 22, .45); display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
+.pop[hidden] { display: none; }
+.pm { background: #fff; width: 100%; max-width: 640px; padding: 16px 20px 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.pmh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pm h2 { font-size: 1.1rem; margin: 0; color: #161616; }
+.pms { font-size: .75rem; color: #666; margin: 2px 0 12px; }
+.pmx { background: none; border: 0; font-size: 1.25rem; line-height: 1; color: #3a3a3a; cursor: pointer; padding: 2px 6px; }
+.pmx:hover { color: #000091; }
+.pch { max-height: 96px; overflow: auto; margin-bottom: 8px; }
+.pch button { font-size: .75rem; padding: 2px 10px; border-radius: 1rem; border: 0; background: #eee; color: #3a3a3a; margin: 0 6px 6px 0; cursor: pointer; }
+.pch button.on { background: #000091; color: #fff; }
+.pmq { width: 100%; margin-bottom: 8px; }
+.pml { max-height: 50vh; overflow: auto; border-top: 1px solid #e5e5e5; }
+.pml table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.pml td { padding: 6px 4px; border-bottom: 1px solid #e5e5e5; }
+.pml td.pp { font-weight: 700; }
+.pml td.pd { color: #666; font-size: .8rem; }
+.pml td.pf { text-align: right; white-space: nowrap; }
+@media print { .lb, .pop { display: none !important; } }
 .pl { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; }
 </style>
 </head>
@@ -126,11 +151,12 @@ h2.sec { font-size: 1rem; margin: 4px 0 8px 0; }
 </div>
 <div id="main"></div>
 <footer class="ver" id="ver"></footer>
+<div class="pop" id="pop" hidden></div>
 
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script>
 // Version affichée en bas du widget : à incrémenter à chaque modification
-var VERSION = { num: "1.11.0", date: "27/11/2026" };
+var VERSION = { num: "1.12.0", date: "30/11/2026" };
 
 var COL = {
   produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "Volumetrie_utilisateurs_par_an", typo: "Typologie_d_application", dir: "Direction_metier", statut: "Statut_actuel", dept: "Departement_new", crit: "Criticite",
@@ -336,7 +362,7 @@ function countBy(rows, fn) { var o = {}, i, j, ks; for (i = 0; i < rows.length; 
 function mk(fn, k) { return function (r) { return keysOf(fn, r).indexOf(k) !== -1; }; }
 function multi(c) { var f = function (r) { return toList(r[c]); }; f.multi = true; return f; }
 var CS = {}, PAL = ["#000091", "#6a6af4", "#009081", "#a558a0", "#b34000", "#417dc4", "#c3992a", "#ce614a"];
-function pieHtml(keys, counts, tot, title, fn) {
+function pieHtml(keys, counts, tot, title, fn, ci) {
   var items = [], other = 0, i, ang = -Math.PI / 2, a2, f, c, lab, sv = "", lg = "", at, act, x1, y1, x2, y2, R = 64, mid = 0, tt = "";
   for (i = 0; i < keys.length; i++) {
     if (keys.length > 8 && i >= 7) { other += counts[keys[i]]; } else { items.push([keys[i], counts[keys[i]], false]); }
@@ -359,13 +385,14 @@ function pieHtml(keys, counts, tot, title, fn) {
       ang = a2;
     }
     tt += '<span class="pl" data-al="' + (f * 2 * Math.PI).toFixed(4) + '" data-mid="' + mid.toFixed(4) + '" style="color:' + tcol(c) + ";left:" + (items.length === 1 ? 50 : 50 + 62 * R / 140 * 100 / 64 * 0.0 + (0.62 * R * Math.cos(mid)) * 100 / 140).toFixed(2) + "%;top:" + (items.length === 1 ? 50 : 50 + (0.62 * R * Math.sin(mid)) * 100 / 140).toFixed(2) + '%">' + items[i][1] + "</span>";
-    lg += '<div class="lg' + act + '"' + at + '><i style="background:' + c + '"></i><span class="n">' + esc(items[i][0]) + '</span><span class="c">' + items[i][1] + " · " + Math.round(f * 100) + " %</span></div>";
+    lg += '<div class="lg' + act + '"' + at + '><i style="background:' + c + '"></i><span class="n">' + esc(items[i][0]) + '</span><span class="c">' + items[i][1] + " · " + Math.round(f * 100) + " %</span>" + (items[i][2] ? '<span class="lb" style="visibility:hidden"></span>' : listBtn(ci, items[i][0])) + "</div>";
   }
   return '<div class="pie"><div class="pw"><svg class="psv" viewBox="0 0 140 140" role="img" aria-label="' + esc(title) + '">' + sv + '</svg>' + tt + '</div><div class="lgs">' + lg + "</div></div>";
 }
 var ICO = {
   bar: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="8.5" width="3" height="5.75"/><rect x="6.5" y="2.5" width="3" height="11.75"/><rect x="11.25" y="5.5" width="3" height="8.75"/></svg>',
   info: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.9" r=".4" fill="currentColor"/></svg>',
+  list: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h8M2 7h5M2 10.5h4"/><circle cx="11" cy="10" r="2.6"/><path d="M13 12l1.8 1.8"/></svg>',
   pie: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 8V1.75M8 8l4.4 4.4"/></svg>'
 };
 function vbtn(key, v, mode) {
@@ -405,10 +432,16 @@ function fitPies() {
     }
   }
 }
+// Graphiques affichés (réinitialisé à chaque rendu) : permet d'ouvrir la liste des produits d'une valeur
+var CHARTS = [];
+function chartReg(o) { CHARTS.push(o); return CHARTS.length - 1; }
+function listBtn(ci, k) {
+  return '<button type="button" class="lb" data-a="list" data-c="' + ci + '" data-k="' + esc(k) + '" title="Voir les produits" aria-label="Voir les produits : ' + esc(k) + '">' + ICO.list + "</button>";
+}
 // Valeurs "non renseignées", toujours placées en bas des graphiques
 function isNR(k) { return k === "(non renseigné)" || k === "Non renseignée"; }
 function bars(title, rows, fn, ord) {
-  var counts = countBy(rows, fn), keys = [], k, i, mx = 0, tot = 0, key = TAB + "|" + title, mode = fn.multi ? "bar" : (CS[key] || "bar"), lab, h;
+  var counts = countBy(rows, fn), keys = [], k, i, mx = 0, tot = 0, key = TAB + "|" + title, mode = fn.multi ? "bar" : (CS[key] || "bar"), lab, h, ci;
   for (k in counts) { if (counts.hasOwnProperty(k)) { keys.push(k); tot += counts[k]; if (counts[k] > mx) { mx = counts[k]; } } }
   keys.sort(function (a, b) {
     var ia, ib;
@@ -419,17 +452,18 @@ function bars(title, rows, fn, ord) {
   h = '<div class="box"><div class="bh"><h2>' + esc(title) + '</h2><span class="vt" role="group" aria-label="Type de graphique">' + (fn.multi ? "" : vbtn(key, "bar", mode) + vbtn(key, "pie", mode)) + "</span></div>";
   if (fn.multi) { h += '<div class="note" style="margin:-4px 0 8px">Un produit rattaché à plusieurs valeurs est compté dans chacune d\'elles.</div>'; }
   if (!keys.length) { return h + '<div class="empty">Aucune donnée</div></div>'; }
-  if (mode === "pie") { return h + pieHtml(keys, counts, tot, title, fn) + "</div>"; }
+  ci = chartReg({ title: title, rows: rows, keys: keys, match: function (k) { return mk(fn, k); }, label: function (k) { return counts[k] + " produit" + (counts[k] > 1 ? "s" : ""); } });
+  if (mode === "pie") { return h + pieHtml(keys, counts, tot, title, fn, ci) + "</div>"; }
   for (i = 0; i < keys.length; i++) {
     lab = title + " : " + keys[i];
-    h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, mk(fn, keys[i])) + '" title="Cliquer pour filtrer"><div class="n">' + esc(keys[i]) + '</div><div class="t"><div class="f" style="width:' + Math.round(counts[keys[i]] * 100 / mx) + '%"></div></div><div class="c">' + counts[keys[i]] + "</div></div>";
+    h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, mk(fn, keys[i])) + '" title="Cliquer pour filtrer"><div class="n">' + esc(keys[i]) + '</div><div class="t"><div class="f" style="width:' + Math.round(counts[keys[i]] * 100 / mx) + '%"></div></div><div class="c">' + counts[keys[i]] + "</div>" + listBtn(ci, keys[i]) + "</div>";
   }
   return h + "</div>";
 }
 // Barre double : partie claire = total du groupe (ex. produits actifs du département), partie foncée = sous-ensemble (ex. homologués)
 // Le texte à droite donne « sous-ensemble / total · taux ». Un clic filtre sur le sous-ensemble du groupe.
 function barsRatio(title, rows, fnKey, fnPart, legend) {
-  var tot = countBy(rows, fnKey), part = countBy(sel(fnPart, rows), fnKey), keys = [], k, i, mx = 0, lab, h, p, t, f;
+  var tot = countBy(rows, fnKey), part = countBy(sel(fnPart, rows), fnKey), keys = [], k, i, mx = 0, lab, h, p, t, f, ci;
   for (k in tot) { if (tot.hasOwnProperty(k)) { keys.push(k); if (tot[k] > mx) { mx = tot[k]; } } }
   keys.sort(function (a, b) {
     if (isNR(a) !== isNR(b)) { return isNR(a) ? 1 : -1; }
@@ -438,14 +472,67 @@ function barsRatio(title, rows, fnKey, fnPart, legend) {
   h = '<div class="box"><div class="bh"><h2>' + esc(title) + "</h2></div>" +
     '<div class="note" style="margin:-4px 0 8px"><i class="lgd lgd-f"></i>' + esc(legend[0]) + ' <i class="lgd lgd-l"></i>' + esc(legend[1]) + "</div>";
   if (!keys.length) { return h + '<div class="empty">Aucune donnée</div></div>'; }
+  ci = chartReg({ title: title, rows: rows, keys: keys, extra: legend[2],
+    match: function (key) { return function (r) { return keysOf(fnKey, r).indexOf(key) !== -1; }; },
+    sort: function (a, b) { return (fnPart(b) ? 1 : 0) - (fnPart(a) ? 1 : 0); },
+    label: function (key) { return (part[key] || 0) + " " + legend[0].toLowerCase() + " sur " + tot[key] + " produits"; } });
   for (i = 0; i < keys.length; i++) {
     k = keys[i]; p = part[k] || 0; t = tot[k]; lab = title + " : " + k;
     f = (function (key) { return function (r) { return fnPart(r) && keysOf(fnKey, r).indexOf(key) !== -1; }; })(k);
     h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, f) + '" title="' + esc(k) + " : " + p + " sur " + t + ' (cliquer pour filtrer)"><div class="n">' + esc(k) + '</div><div class="t">' +
       '<div class="lt" style="width:' + Math.round(t * 100 / mx) + '%"><div class="f" style="width:' + (t ? Math.round(p * 100 / t) : 0) + '%"></div></div></div>' +
-      '<div class="c cr">' + p + "<span> / " + t + " · " + (t ? Math.round(p * 100 / t) : 0) + " %</span></div></div>";
+      '<div class="c cr">' + p + "<span> / " + t + " · " + (t ? Math.round(p * 100 / t) : 0) + " %</span></div>" + listBtn(ci, k) + "</div>";
   }
   return h + "</div>";
+}
+
+// Fenêtre listant les produits d'une valeur de graphique (bouton au survol de la ligne)
+var POP = null;
+function activeFilters() {
+  var p = [];
+  if (F.sdir.length) { p.push("Sous-direction : " + F.sdir.join(", ")); }
+  if (F.dept.length) { p.push("Département : " + F.dept.join(", ")); }
+  if (F.users.length) { p.push("Utilisateurs : " + F.users.join(", ")); }
+  if (DRILL) { p.push(DRILL.label); }
+  return p.length ? "Filtres actifs : " + p.join(" · ") : "Aucun filtre actif";
+}
+function openList(ci, k, opener) { if (!CHARTS[ci]) { return; } POP = { c: CHARTS[ci], k: k, q: "", opener: opener }; drawPop(); }
+function closePop() {
+  var o = POP && POP.opener; POP = null;
+  document.getElementById("pop").hidden = true; document.getElementById("pop").innerHTML = "";
+  if (o && document.body.contains(o)) { o.focus(); }
+}
+function drawPop() {
+  var c = POP.c, i, h = "", el = document.getElementById("pop");
+  for (i = 0; i < c.keys.length; i++) { h += '<button type="button" data-pk="' + esc(c.keys[i]) + '"' + (c.keys[i] === POP.k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">" + esc(c.keys[i]) + "</button>"; }
+  el.innerHTML = '<div class="pm" role="dialog" aria-modal="true" aria-labelledby="pmt"><div class="pmh"><div><h2 id="pmt">' + esc(POP.k) + " · " + esc(c.label(POP.k)) + "</h2>" +
+    '<p class="pms">' + esc(c.title) + " · " + esc(activeFilters()) + '</p></div><button type="button" class="pmx" data-pa="close" aria-label="Fermer">\u2715</button></div>' +
+    '<div class="pch" role="group" aria-label="Valeurs du graphique">' + h + "</div>" +
+    '<input type="text" class="fr-input pmq" id="pmq" placeholder="Filtrer la liste" aria-label="Filtrer la liste" value="' + esc(POP.q) + '"><div class="pml" id="pml"></div></div>';
+  el.hidden = false;
+  drawPopList();
+  document.getElementById("pmq").focus();
+}
+function drawPopList() {
+  var c = POP.c, q = norm(POP.q), rows = sel(c.match(POP.k), c.rows), h = "", i, r;
+  rows.sort(function (a, b) { return (c.sort ? c.sort(a, b) : 0) || P(a).localeCompare(P(b), "fr"); });
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i];
+    if (q !== "" && norm(P(r)).indexOf(q) === -1) { continue; }
+    h += '<tr><td class="pp">' + esc(P(r)) + '</td><td class="pd">' + esc(deptOf(r)) + "</td>" + (c.extra ? '<td class="pd">' + esc(c.extra[1](r)) + "</td>" : "") +
+      '<td class="pf">' + (typeof r.id === "number" ? '<button type="button" class="lk" data-pf="' + r.id + '" title="Ouvrir la fiche du produit dans Grist">Fiche</button>' : "") + "</td></tr>";
+  }
+  document.getElementById("pml").innerHTML = h ? "<table>" + h + "</table>" : '<p class="empty" style="padding:8px 0">Aucun produit.</p>';
+}
+// Ouvre la fiche du produit dans Grist (déplace le curseur puis affiche la vue fiche)
+function openFiche(id) {
+  var fail = function (e) { showError("Ouverture de la fiche impossible : " + (e && e.message ? e.message : e)); };
+  try {
+    Promise.resolve(grist.setCursorPos({ rowId: id })).then(function () {
+      closePop();
+      setTimeout(function () { try { Promise.resolve(grist.commandApi.run("viewAsCard")).catch(fail); } catch (e) { fail(e); } }, 150);
+    }).catch(fail);
+  } catch (e) { fail(e); }
 }
 
 function sel(fn, rows) { var o = [], i; for (i = 0; i < rows.length; i++) { if (fn(rows[i])) { o.push(rows[i]); } } return o; }
@@ -511,7 +598,7 @@ function vHomol(rows) {
     kpis(rows, [["Homologations expirées", actif(expir), 1, TIP_E, avecEtude], ["Échéance sous 3 mois", actif(ech(-1, 90)), 1, TIP_E, avecEtude],
       ["Échéance entre 3 et 6 mois", actif(ech(90, 180)), 1, TIP_E, avecEtude]]) +
     '<div class="cols">' + bars("Échéances de fin d'homologation", sel(hasFin, rows), tranche, ordT) +
-    barsRatio("Applications homologuées par département", act, deptOf, isC("Homologuée"), ["Homologuées", "Produits actifs du département"]) +
+    barsRatio("Applications homologuées par département", act, deptOf, isC("Homologuée"), ["Homologuées", "Produits actifs du département", ["Statut d'homologation", homolC]]) +
     bars("Études en cours par statut", sel(actif(etudeActive), rows), function (r) { return etu(r).statut; }, ["Demandée", "À lancer", "En cours", "Finalisation"]) +
     bars("Études par démarche", sel(actif(etudeActive), rows), function (r) { return etu(r).demarche; }, ["Simplifiée", "Intermédiaire", "Renforcée", "À définir"]) + "</div>";
 }
@@ -556,7 +643,7 @@ var VIEWS = { overview: vOverview, direction: vDirection, homol: vHomol, rgaa: v
 function tabLabel(k) { var i; for (i = 0; i < TABS.length; i++) { if (TABS[i][0] === k) { return TABS[i][1]; } } return ""; }
 function render() {
   try {
-    DR = [];
+    DR = []; CHARTS = [];
     var rows = sel(passF, ALL), i, h = "";
     for (i = 0; i < TABS.length; i++) { h += '<button type="button" class="tb' + (TABS[i][0] === TAB ? " on" : "") + '" data-t="' + TABS[i][0] + '">' + esc(TABS[i][1]) + "</button>"; }
     document.getElementById("tabs").innerHTML = h;
@@ -701,6 +788,7 @@ function bind() {
     var n = e.target, d;
     while (n && n !== this) {
       if (String(n.className).indexOf("kinfo") !== -1) { return; }
+      if (n.getAttribute && n.getAttribute("data-a") === "list") { openList(+n.getAttribute("data-c"), n.getAttribute("data-k"), n); return; }
       if (n.getAttribute && n.getAttribute("data-a") === "view") { CS[n.getAttribute("data-k")] = n.getAttribute("data-v"); render(); return; }
       if (n.getAttribute && n.getAttribute("data-d") !== null) {
         d = DR[+n.getAttribute("data-d")];
@@ -711,6 +799,18 @@ function bind() {
     }
   };
   document.getElementById("drill").onclick = function () { DRILL = null; render(); };
+  document.getElementById("pop").onclick = function (e) {
+    var n = e.target;
+    if (n === this) { closePop(); return; }
+    while (n && n !== this) {
+      if (n.getAttribute && n.getAttribute("data-pa") === "close") { closePop(); return; }
+      if (n.getAttribute && n.getAttribute("data-pk") !== null) { POP.k = n.getAttribute("data-pk"); POP.q = ""; drawPop(); return; }
+      if (n.getAttribute && n.getAttribute("data-pf") !== null) { openFiche(+n.getAttribute("data-pf")); return; }
+      n = n.parentNode;
+    }
+  };
+  document.getElementById("pop").oninput = function (e) { if (e.target.id === "pmq" && POP) { POP.q = e.target.value; drawPopList(); } };
+  document.addEventListener("keydown", function (e) { if (POP && (e.key === "Escape" || e.key === "Esc")) { closePop(); } });
   document.getElementById("f-csv").onclick = function () { try { exportCsv(); } catch (e) { showError("Export CSV : " + e.message); } };
   document.getElementById("f-pdf").onclick = function () { try { window.print(); } catch (e) { showError("Export PDF : " + e.message); } };
   document.getElementById("tabs").onclick = function (e) { var t = e.target.getAttribute("data-t"); if (t) { TAB = t; render(); } };
