@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tableau de bord SDPC</title>
+<title>Tableau de bord DNUM</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.15.4/dist/dsfr.min.css">
 <style>
 body { margin: 0; padding: 16px; background: var(--background-alt-grey, #f6f6f6); }
@@ -20,7 +20,9 @@ h1 { font-size: 1.5rem; margin: 0 0 .25rem 0; color: var(--text-title-blue-franc
 .kpi.w { border-left-color: #b34000; }
 .kpi .v { font-size: 1.8rem; font-weight: 700; color: #000091; line-height: 1.2; }
 .kpi .l { font-size: .8rem; color: #666; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
+/* Graphiques toujours 2 par 2 (1 par ligne sur écran étroit) */
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 640px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 .box { background: #fff; padding: 10px 12px; min-width: 0; margin-bottom: 12px; }
 .cols .box { margin-bottom: 0; }
 .box h2 { font-size: 1rem; margin: 0 0 8px 0; }
@@ -29,43 +31,32 @@ h1 { font-size: 1.5rem; margin: 0 0 .25rem 0; color: var(--text-title-blue-franc
 .bar .t { flex: 1; background: #e5e5e5; height: 12px; }
 .bar .f { background: #000091; height: 12px; }
 .bar .c { width: 34px; text-align: right; font-weight: 700; }
-.tw { max-height: 360px; overflow: auto; }
-table { border-collapse: collapse; width: 100%; font-size: .85rem; }
-th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e5e5e5; white-space: nowrap; }
-th { position: sticky; top: 0; background: #f0f0f0; }
 .empty { color: #777; font-style: italic; }
 .note { font-size: .75rem; color: #666; margin-top: 4px; }
 .kpi[data-d], .bar[data-d] { cursor: pointer; }
 .kpi.act { outline: 2px solid #000091; background: #e3e3fd; }
 .bar.act .n { font-weight: 700; color: #000091; }
 .bar.act .f { background: #6a6af4; }
-tr.rd td { background: #ffe9e9; color: #ce0500; font-weight: 600; }
-.chk { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; cursor: pointer; }
+.bar .lt { background: #cacafb; height: 12px; }
+.bar .c.cr { width: auto; min-width: 110px; white-space: nowrap; }
+.bar .c.cr span { font-weight: 400; color: #666; }
+.lgd { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 0; vertical-align: -1px; }
+.lgd-f { background: #000091; }
+.lgd-l { background: #cacafb; margin-left: 10px; }
 .pt { display: none; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   body { background: #fff; padding: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .tabs, .filters input, .filters select, .filters button, .chk { display: none !important; }
+  .tabs, .filters input, .filters select, .filters button { display: none !important; }
   .pt { display: block; color: #666; margin-bottom: 6px; }
-  .tw { max-height: none; overflow: visible; }
-  .box, .kpi, tr { break-inside: avoid; }
+  .box, .kpi { break-inside: avoid; }
 }
 .rt { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .tools { display: flex; gap: 12px; align-items: center; }
 .lk { background: none; border: 0; padding: 0; font: inherit; font-size: .75rem; color: #666; text-decoration: underline; cursor: pointer; }
 .lk:hover { color: #000091; }
-.chk { font-size: .75rem; color: #666; gap: 4px; }
-.chk input { margin: 0; }
-.th { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.tbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-align: left; color: #161616; }
-.chev::before { content: "\25BE"; color: #000091; }
-.tbx.closed .chev::before { content: "\25B8"; }
-.tbx.closed .th { margin-bottom: 0; }
-.tq { width: 180px; padding: 4px 8px; font-size: .8rem; }
-.sh { cursor: pointer; user-select: none; }
-.sh:hover { color: #000091; }
-@media print { .tq, .note, .tools { display: none !important; } }
+@media print { .tools { display: none !important; } }
 .ms { position: relative; }
 .ms summary { list-style: none; cursor: pointer; background: #eee; box-shadow: inset 0 -2px 0 0 #3a3a3a; border-radius: .25rem .25rem 0 0; padding: .4rem 2rem .4rem .75rem; font-size: .9rem; min-width: 170px; position: relative; }
 .ms summary::-webkit-details-marker { display: none; }
@@ -98,57 +89,90 @@ svg.psv .act { opacity: .7; }
 text.pt { pointer-events: none; text-anchor: middle; dominant-baseline: central; font-weight: 700; stroke: none; }
 .filters input[type="checkbox"] { min-width: 0; width: auto; margin: 0; flex: none; }
 .mp label { gap: 5px; }
-td.fc, th.fc { text-align: right; width: 1%; }
-.fk { color: #000091; font-size: .8rem; }
-@media print { .fc { display: none !important; } }
 .pw { position: relative; flex: 1 1 200px; max-width: 340px; min-width: 140px; }
 .pw::before { content: ""; display: block; padding-top: 100%; }
 .pw svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ver { margin-top: 16px; font-size: .7rem; color: #666; text-align: right; }
+.wipb { background: #fff; border-left: 4px solid #000091; padding: 8px 12px; margin-bottom: 12px; font-size: .85rem; color: #000091; font-weight: 700; }
+.wipb span { font-weight: 400; color: #3a3a3a; }
+h2.sec { font-size: 1rem; margin: 4px 0 8px 0; }
+.kinfo { position: relative; display: inline-flex; vertical-align: -2px; margin-left: 4px; color: #000091; cursor: help; }
+.kinfo:focus { outline: 2px solid #0a76f6; outline-offset: 1px; }
+.ktip { display: none; position: absolute; z-index: 40; left: -8px; top: calc(100% + 6px); width: 300px; background: #fff; color: #3a3a3a; border: 1px solid #ddd; box-shadow: 0 4px 12px rgba(0,0,0,.15); padding: 8px 10px; font-size: .75rem; line-height: 1.5; text-align: left; white-space: normal; cursor: default; }
+.kinfo:hover .ktip, .kinfo:focus .ktip { display: block; }
+@media print { .kinfo { display: none !important; } }
+.kpi .s { font-size: .75rem; color: #3a3a3a; margin-top: 2px; }
+/* Bouton « voir les produits » : visible au survol de la ligne (ou au focus clavier) */
+.lb { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; color: #000091; opacity: 0; cursor: pointer; border-radius: 3px; }
+.bar:hover .lb, .lg:hover .lb, .lb:focus { opacity: 1; }
+.lb:hover { background: #e3e3fd; }
+@media (hover: none) { .lb { opacity: .45; } }
+/* Fenêtre « liste des produits » */
+.pop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; background: rgba(22, 22, 22, .45); display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
+.pop[hidden] { display: none; }
+.pm { background: #fff; width: 100%; max-width: 640px; padding: 16px 20px 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.pmh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pm h2 { font-size: 1.1rem; margin: 0; color: #161616; }
+.pms { font-size: .75rem; color: #666; margin: 2px 0 12px; }
+.pmx { background: none; border: 0; font-size: 1.25rem; line-height: 1; color: #3a3a3a; cursor: pointer; padding: 2px 6px; }
+.pmx:hover { color: #000091; }
+.pch { max-height: 96px; overflow: auto; margin-bottom: 8px; }
+.pch button { font-size: .75rem; padding: 2px 10px; border-radius: 1rem; border: 0; background: #eee; color: #3a3a3a; margin: 0 6px 6px 0; cursor: pointer; }
+.pch button.on { background: #000091; color: #fff; }
+.pmq { width: 100%; margin-bottom: 8px; }
+.pml { max-height: 50vh; overflow: auto; border-top: 1px solid #e5e5e5; }
+.pml table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.pml td { padding: 6px 4px; border-bottom: 1px solid #e5e5e5; }
+.pml td.pp { font-weight: 700; }
+.pml td.pd { color: #666; font-size: .8rem; }
+.pml td.pf { text-align: right; white-space: nowrap; }
+@media print { .lb, .pop { display: none !important; } }
 .pl { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; }
 </style>
 </head>
 <body>
-<h1>Tableau de bord SDPC</h1>
+<h1>Tableau de bord DNUM</h1>
 <div id="ptitle" class="pt"></div>
 <div id="err"></div>
 <div class="tabs" id="tabs"></div>
 <div class="filters" id="filters">
-  <input type="text" class="fr-input" id="f-q" placeholder="Rechercher un produit">
-  <details class="ms" id="ms-users"></details>
+  <details class="ms" id="ms-sdir"></details>
   <details class="ms" id="ms-dept"></details>
-  <details class="ms" id="ms-crit"></details>
-  <details class="ms" id="ms-strat"></details>
+  <details class="ms" id="ms-users"></details>
   <button type="button" class="fr-btn fr-btn--secondary fr-btn--sm" id="f-reset">Réinitialiser</button>
   <span id="drill" title="Cliquer pour retirer ce filtre"></span>
   <div class="rt">
     <span class="count" id="count">Chargement...</span>
     <div class="tools">
-      <label class="chk"><input type="checkbox" id="f-red"> Complétion &lt; 80 % en rouge</label>
       <button type="button" class="lk" id="f-csv">Export CSV</button>
       <button type="button" class="lk" id="f-pdf">Export PDF</button>
     </div>
   </div>
 </div>
 <div id="main"></div>
+<footer class="ver" id="ver"></footer>
+<div class="pop" id="pop" hidden></div>
 
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script>
+// Version affichée en bas du widget : à incrémenter à chaque modification
+var VERSION = { num: "1.12.0", date: "30/11/2026" };
+
 var COL = {
-  produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "", dir: "Direction_metier", statut: "Statut_actuel", dept: "Departement_SDPC", crit: "Criticite",
+  produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "Volumetrie_utilisateurs_par_an", typo: "Typologie_d_application", dir: "Direction_metier", statut: "Statut_actuel", dept: "Departement_new", crit: "Criticite",
   strat: "Produit_strategique", compl: "Taux_de_completion", maj: "Date_de_derniere_mise_a_jour",
   majAlt: "Date_de_mise_a_jour", vides: "Nombre_de_champs_critiques_vides",
   homol: "Statut_d_homologation_de_securite", homolFin: "Fin_de_validite_d_homologation",
-  rgaa: "RGAA_Taux_de_conformite", pca: "Inscription_au_PCA", obso: "Obsolescence",
+  rgaa: "RGAA_Taux_de_conformite", rgaaDecl: "RGAA_Declaration_reglementaire", rgaaDate: "RGAA_Date_de_declaration", pca: "Inscription_au_PCA", obso: "Obsolescence",
   c26: "Cible_RenovSI_2026", c27: "Cible_RenovSI_2027", e26: "RenovSI_2026_Etat",
   pic: "tech_PIC_etat_de_la_migration",
   vis: "Vision_strategie", usr: "Connaissance_utilisateurs_design",
   imp: "Mesure_d_impact", del: "Delivery_iteration"
 };
-// Seuils modifiables
-var CFG = { complRouge: 80, complFaible: 50, rgaaSeuil: 75, joursMaj: 180, moisHomol: 6 };
 
-var TABS = [["overview", "Vue d'ensemble"], ["direction", "Vue par direction métier"], ["portfolio", "Portefeuille"], ["risks", "Risques & conformité"], ["homol", "Homologations"], ["maturity", "Maturité & qualité"]];
-var ALL = [], F = { q: "", users: [], dept: [], crit: [], strat: [] }, TAB = "overview", SC = 1, SR = 1, DR = [], DRILL = null, REDON = false;
+var TABS = [["overview", "Vue d'ensemble"], ["direction", "Vue par direction métier"], ["homol", "Homologations"], ["rgaa", "RGAA"], ["maturity", "Maturité & qualité"]];
+function emptyF() { return { users: [], sdir: [], dept: [] }; }
+var ALL = [], F = emptyF(), TAB = "overview", SC = 1, SR = 1, DR = [], DRILL = null;
 
 function showError(m) { var e = document.getElementById("err"); e.style.display = "block"; e.textContent = "Erreur : " + m; }
 window.onerror = function (m, s, l) { showError(m + " (ligne " + l + ")"); };
@@ -175,12 +199,24 @@ function filled(r, c) { return toList(r[c]).length > 0; }
 function isNo(s) { s = norm(s); return s === "non" || s === "aucun" || s === "false" || s === "n/a"; }
 function yesList(r, c) { var l = toList(r[c]), i; for (i = 0; i < l.length; i++) { if (!isNo(l[i])) { return true; } } return false; }
 
-function toDate(v) {
+// Dates "bouche-trou" (01/01/1900, 01/01/1970, 01/01/2000, 01/01/2999...) : dates antérieures au 01/01/2001 ou postérieures à 2100 considérées comme vides
+var DATE_MIN = new Date(2001, 0, 1);
+var DATE_MAX = new Date(2100, 0, 1);
+function toDate(v) { var d = toDateRaw(v); return (d !== null && (d < DATE_MIN || d >= DATE_MAX)) ? null : d; }
+function toDateRaw(v) {
   var d, m;
   if (v === null || v === undefined || v === "") { return null; }
   if (v instanceof Date) { return isNaN(v.getTime()) ? null : v; }
-  if (typeof v === "number") { d = new Date(v < 100000000000 ? v * 1000 : v); return isNaN(d.getTime()) ? null : d; }
+  if (typeof v === "number") {
+    d = new Date(v < 100000000000 ? v * 1000 : v);
+    if (isNaN(d.getTime())) { return null; }
+    // Colonne Date Grist = minuit UTC : on garde le jour calendaire, quel que soit le fuseau (Paris, Tahiti...)
+    if (d.getTime() % 86400000 === 0) { return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+    return d;
+  }
   v = String(v).replace(/^\s+|\s+$/g, "");
+  m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) { return new Date(+m[1], +m[2] - 1, +m[3]); }
   m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
   if (m) { return new Date(+m[3], +m[2] - 1, +m[1]); }
   d = new Date(v);
@@ -191,43 +227,104 @@ function majDate(r) { return toDate(r[COL.maj]) || toDate(r[COL.majAlt]); }
 function pct(r, c, sc) { return typeof r[c] === "number" ? Math.round(r[c] * sc) : null; }
 function scaleOf(c) { var i, mx = 0; for (i = 0; i < ALL.length; i++) { if (typeof ALL[i][c] === "number" && ALL[i][c] > mx) { mx = ALL[i][c]; } } return (mx > 0 && mx <= 1) ? 100 : 1; }
 
+// Département : colonne Référence vers la table des départements.
+// Grist n'envoie que l'identifiant de la ligne : le libellé "Direction/Sous-direction/Département" est lu dans la table (accès complet requis).
+var DEPT_TABLE = "Liste_des_departements_et_sous_directions", DEPTS = null, DEPT_ORD = [], SDIR_ORD = [];
+function deptInfo(r) {
+  var v = r[COL.dept];
+  if (Array.isArray(v) && v[0] === "R") { v = v[2]; }
+  if (v && typeof v === "object") {
+    if (v.Direction_Sous_direction_Departement) {
+      return { lab: String(v.Direction_Sous_direction_Departement), sd: [v.Direction, v.Sous_direction].filter(function (x) { return x; }).join("/") };
+    }
+    v = v.id || v.rowId || 0;
+  }
+  if (typeof v !== "number" || v <= 0) { return null; }
+  return (DEPTS && DEPTS[v]) ? DEPTS[v] : { lab: "Département n°" + v, sd: "" };
+}
+function deptOf(r) { var d = deptInfo(r); return d ? d.lab : ""; }
+function sdirOf(r) { var d = deptInfo(r); return d ? d.sd : ""; }
+function loadDepts() {
+  return Promise.resolve(grist.docApi.fetchTable(DEPT_TABLE)).then(function (t) {
+    var idx = [], o = {}, i, k, lab, sd;
+    for (i = 0; i < t.id.length; i++) { idx.push(i); }
+    if (t.manualSort) { idx.sort(function (a, b) { return t.manualSort[a] - t.manualSort[b]; }); }
+    DEPT_ORD = []; SDIR_ORD = [];
+    for (k = 0; k < idx.length; k++) {
+      i = idx[k];
+      lab = String(t.Direction_Sous_direction_Departement ? t.Direction_Sous_direction_Departement[i] || "" : "");
+      sd = [t.Direction ? t.Direction[i] : "", t.Sous_direction ? t.Sous_direction[i] : ""].filter(function (x) { return x; }).join("/");
+      o[t.id[i]] = { lab: lab, sd: sd };
+      if (lab && DEPT_ORD.indexOf(lab) === -1) { DEPT_ORD.push(lab); }
+      if (sd && SDIR_ORD.indexOf(sd) === -1) { SDIR_ORD.push(sd); }
+    }
+    DEPTS = o;
+  }).catch(function (e) {
+    if (window.console) { console.warn("Table des départements illisible :", e && e.message ? e.message : e); }
+  });
+}
+
 // Règles métier (à ajuster selon vos valeurs)
-function isActive(r) { var s = norm(T(r, COL.statut)); return s !== "" && s.indexOf("decommission") === -1; }
+// Actif = statut renseigné, ni décommissionné ni transféré ("En cours de transfert" reste actif)
+function isActive(r) { var s = norm(T(r, COL.statut)); return s !== "" && s.indexOf("decommission") === -1 && s.indexOf("transfere") === -1; }
 function isStrat(r) { return yesList(r, COL.strat); }
 function isCrit(r) { var s = norm(T(r, COL.crit)); if (s.indexOf("non") === 0) { return false; } return s.indexOf("critique") !== -1 || s.indexOf("essentiel") !== -1; }
-function isObso(r) { return yesList(r, COL.obso) || norm(T(r, COL.statut)).indexOf("decommission") !== -1; }
-function homolOk(r) { var s = norm(T(r, COL.homol)); return s.indexOf("homolog") !== -1 && s.indexOf("en cours") === -1 && s.indexOf("non") !== 0; }
-function homolEnCours(r) { return norm(T(r, COL.homol)).indexOf("en cours") !== -1; }
-function homolBientot(r) {
-  var d = toDate(r[COL.homolFin]), now = new Date(), lim = new Date();
-  lim.setMonth(lim.getMonth() + CFG.moisHomol);
-  return d !== null && d <= lim;
+// Statut d'homologation : comparaison aux valeurs exactes de la liste de choix Grist
+function homolS(r) { return norm(T(r, COL.homol)).replace(/^\s+|\s+$/g, ""); }
+// Études d'homologation (table Etudes_Homologations) : pour chaque produit, dernière étude non abandonnée
+var ETU_TABLE = "Etudes_Homologations", ETU = {};
+function loadEtudes() {
+  return Promise.resolve(grist.docApi.fetchTable(ETU_TABLE)).then(function (t) {
+    var o = {}, i, pid, st, e, k, idx = [];
+    for (i = 0; i < t.id.length; i++) { idx.push(i); }
+    // Tri chronologique : date de demande, puis ordre de création
+    idx.sort(function (a, b) { return ((t.Date_de_la_demande_d_etude || [])[a] || 0) - ((t.Date_de_la_demande_d_etude || [])[b] || 0) || t.id[a] - t.id[b]; });
+    for (k = 0; k < idx.length; k++) {
+      i = idx[k]; pid = t.Produit[i]; st = norm(t.Statut[i] || "");
+      if (!pid || st.indexOf("abandon") !== -1) { continue; }
+      e = o[pid] || (o[pid] = { statut: "", active: false, homol: false, fin: null, demarche: "" });
+      e.statut = String(t.Statut[i] || "").replace(/^[^A-Za-zÀ-ÿ]+/, "");
+      e.demarche = t.Demarche_d_homologation ? t.Demarche_d_homologation[i] || "" : "";
+      e.active = st.indexOf("homologue") === -1;
+      if (!e.active) { e.homol = true; e.fin = t.Date_fin_homologation ? t.Date_fin_homologation[i] : null; }
+    }
+    ETU = o;
+  }).catch(function (e) {
+    if (window.console) { console.warn("Table des études d'homologation illisible :", e && e.message ? e.message : e); }
+  });
 }
-function noPca(r) { return isCrit(r) && norm(T(r, COL.pca)).indexOf("oui") === -1; }
-function rgaaBas(r) { var p = pct(r, COL.rgaa, SR); return p !== null && p < CFG.rgaaSeuil; }
-function complBas(r) { var p = pct(r, COL.compl, SC); return p !== null && p < CFG.complFaible; }
-function vieux(r) { var d = majDate(r); return d === null || ((new Date()) - d) / 86400000 > CFG.joursMaj; }
-function videsCrit(r) { return typeof r[COL.vides] === "number" && r[COL.vides] > 0; }
-function statutIs(r, w) {
-  var s = norm(T(r, COL.statut));
-  if (w === "adecom") { return s.indexOf("decommissionner") !== -1; }
-  if (w === "decom") { return s.indexOf("decommission") !== -1 && s.indexOf("decommissionner") === -1; }
-  return s.indexOf(w) !== -1;
+function etu(r) { return ETU[r.id] || null; }
+// Étude en cours = dernière étude demandée, à lancer, en cours ou en finalisation
+function etudeActive(r) { var e = etu(r); return e !== null && e.active; }
+// Statut consolidé : la table des études prime sur la fiche produit, sauf qu'un produit homologué le reste pendant sa réhomologation
+function homolC(r) {
+  var s = homolS(r), e = etu(r), base = "";
+  if (s === "homologuee") { base = "Homologuée"; }
+  else if (s === "homologation en cours") { base = "En cours d'homologation"; }
+  else if (s === "analyse de risques uniquement") { base = "Analyse de risques uniquement"; }
+  else if (s.indexOf("homologation non engagee") === 0) { base = "Non engagée"; }
+  else if (s === "n/a") { base = "Non applicable"; }
+  if (e === null) { return base; }
+  if (e.homol || base === "Homologuée") { return "Homologuée"; }
+  if (e.active) { return /lancer|demand/i.test(norm(e.statut)) ? "À lancer" : "En cours d'homologation"; }
+  return base;
+}
+function rehomol(r) { return homolC(r) === "Homologuée" && etudeActive(r); }
+// Date de fin : la plus récente entre la fiche produit et la dernière étude homologuée
+function finC(r) {
+  var a = toDate(r[COL.homolFin]), e = etu(r), b = e && e.fin ? toDate(e.fin) : null;
+  return (a && b) ? (a > b ? a : b) : (a || b);
 }
 function cible26(r) { return yesList(r, COL.c26); }
 function cible27(r) { return yesList(r, COL.c27); }
 function sansTraj(r) { return !cible26(r) && !cible27(r); }
 function migFaite(r) { var s = norm(T(r, COL.e26)); return s.indexOf("effectu") !== -1 || s.indexOf("termin") !== -1 || s.indexOf("realis") !== -1; }
 function migEnCours(r) { return norm(T(r, COL.e26)).indexOf("en cours") !== -1; }
-var DIMS = [["Vision & stratégie", "vis"], ["Connaissance utilisateurs & design", "usr"], ["Mesure d'impact", "imp"], ["Delivery & itération", "del"]];
-function matInc(r) { var i; for (i = 0; i < DIMS.length; i++) { if (!filled(r, COL[DIMS[i][1]])) { return true; } } return false; }
 
 function passF(r) {
-  if (F.q !== "" && norm(T(r, COL.produit)).indexOf(norm(F.q)) === -1) { return false; }
   if (F.users.length && F.users.indexOf(usersOf(r)) === -1) { return false; }
-  if (F.dept.length && F.dept.indexOf(T(r, COL.dept)) === -1) { return false; }
-  if (F.crit.length && F.crit.indexOf(T(r, COL.crit)) === -1) { return false; }
-  if (F.strat.length && F.strat.indexOf(isStrat(r) ? "oui" : "non") === -1) { return false; }
+  if (F.sdir.length && F.sdir.indexOf(sdirOf(r)) === -1) { return false; }
+  if (F.dept.length && F.dept.indexOf(deptOf(r)) === -1) { return false; }
   if (DRILL !== null && !DRILL.fn(r)) { return false; }
   return true;
 }
@@ -236,19 +333,36 @@ function passF(r) {
 function cnt(rows, fn) { var n = 0, i; for (i = 0; i < rows.length; i++) { if (fn(rows[i])) { n++; } } return n; }
 function reg(label, fn) { DR.push({ label: label, fn: fn }); return DR.length - 1; }
 function isAct(label) { return DRILL !== null && DRILL.label === label; }
+// Infobulle (survol ou focus clavier) ; title="" évite l'infobulle native « Cliquer pour filtrer » du KPI
+function infoTip(label, text) {
+  return '<span class="kinfo" tabindex="0" role="button" title="" aria-label="Informations sur ' + esc(label) + '">' + ICO.info +
+    '<span class="ktip" role="tooltip">' + esc(text).replace(/\n/g, "<br>") + "</span></span>";
+}
+// Texte de l'infobulle « Produits actifs », construit à partir de la liste de choix du statut
+function activeTip() {
+  var ch = CHOICES[COL.statut] || [], inc = [], exc = [], i;
+  for (i = 0; i < ch.length; i++) { (isActive({ Statut_actuel: ch[i] }) ? inc : exc).push(ch[i]); }
+  if (!ch.length) { return "Produits dont le statut actuel est renseigné, hors décommissionnés et transférés."; }
+  return "Statuts pris en compte :\n• " + inc.join("\n• ") + "\n\nNon comptés : " + exc.join(", ") + " et les produits sans statut.";
+}
 function kpis(rows, items) {
-  var h = '<div class="kpis">', i, it, v, a, lab;
+  var h = '<div class="kpis">', i, it, v, a, lab, sub;
   for (i = 0; i < items.length; i++) {
     it = items[i]; a = ""; lab = "KPI : " + it[0];
     if (typeof it[1] === "function") { v = cnt(rows, it[1]); a = ' data-d="' + reg(lab, it[1]) + '" title="Cliquer pour filtrer"'; } else { v = it[1]; }
-    h += '<div class="kpi' + (it[2] ? " w" : "") + (isAct(lab) ? " act" : "") + '"' + a + '><div class="v">' + v + '</div><div class="l">' + esc(it[0]) + "</div></div>";
+    sub = (it[4] && typeof it[1] === "function") ? it[4](sel(it[1], rows)) : "";
+    h += '<div class="kpi' + (it[2] ? " w" : "") + (isAct(lab) ? " act" : "") + '"' + a + '><div class="v">' + v + '</div><div class="l">' + esc(it[0]) + (it[3] ? infoTip(it[0], it[3]) : "") + "</div>" +
+      (sub ? '<div class="s">' + esc(sub) + "</div>" : "") + "</div>";
   }
   return h + "</div>";
 }
-function countBy(rows, fn) { var o = {}, i, k; for (i = 0; i < rows.length; i++) { k = fn(rows[i]) || "(non renseigné)"; o[k] = (o[k] || 0) + 1; } return o; }
-function mk(fn, k) { return function (r) { return (fn(r) || "(non renseigné)") === k; }; }
+// fn peut renvoyer une valeur ou une liste (colonne à choix multiples) : un produit est alors compté dans chacune de ses valeurs
+function keysOf(fn, r) { var v = fn(r); if (Array.isArray(v)) { return v.length ? v : ["(non renseigné)"]; } return [v || "(non renseigné)"]; }
+function countBy(rows, fn) { var o = {}, i, j, ks; for (i = 0; i < rows.length; i++) { ks = keysOf(fn, rows[i]); for (j = 0; j < ks.length; j++) { o[ks[j]] = (o[ks[j]] || 0) + 1; } } return o; }
+function mk(fn, k) { return function (r) { return keysOf(fn, r).indexOf(k) !== -1; }; }
+function multi(c) { var f = function (r) { return toList(r[c]); }; f.multi = true; return f; }
 var CS = {}, PAL = ["#000091", "#6a6af4", "#009081", "#a558a0", "#b34000", "#417dc4", "#c3992a", "#ce614a"];
-function pieHtml(keys, counts, tot, title, fn) {
+function pieHtml(keys, counts, tot, title, fn, ci) {
   var items = [], other = 0, i, ang = -Math.PI / 2, a2, f, c, lab, sv = "", lg = "", at, act, x1, y1, x2, y2, R = 64, mid = 0, tt = "";
   for (i = 0; i < keys.length; i++) {
     if (keys.length > 8 && i >= 7) { other += counts[keys[i]]; } else { items.push([keys[i], counts[keys[i]], false]); }
@@ -270,13 +384,15 @@ function pieHtml(keys, counts, tot, title, fn) {
       sv += '<path d="M70 70 L' + x1 + " " + y1 + " A" + R + " " + R + " 0 " + (f > 0.5 ? 1 : 0) + " 1 " + x2 + " " + y2 + ' Z" fill="' + c + '"' + at + ' class="' + act + '"/>';
       ang = a2;
     }
-    tt += '<span class="pl" data-al="' + (f * 2 * Math.PI).toFixed(4) + '" data-mid="' + mid.toFixed(4) + '" style="color:' + tcol(c) + ";left:" + (items.length === 1 ? 50 : 50 + 62 * R / 140 * 100 / 64 * 0.0 + (0.62 * R * Math.cos(mid)) * 100 / 140).toFixed(2) + "%;top:" + (items.length === 1 ? 50 : 50 + (0.62 * R * Math.sin(mid)) * 100 / 140).toFixed(2) + '%">' + Math.round(f * 100) + "&nbsp;%</span>";
-    lg += '<div class="lg' + act + '"' + at + '><i style="background:' + c + '"></i><span class="n">' + esc(items[i][0]) + '</span><span class="c">' + items[i][1] + " · " + Math.round(f * 100) + " %</span></div>";
+    tt += '<span class="pl" data-al="' + (f * 2 * Math.PI).toFixed(4) + '" data-mid="' + mid.toFixed(4) + '" style="color:' + tcol(c) + ";left:" + (items.length === 1 ? 50 : 50 + 62 * R / 140 * 100 / 64 * 0.0 + (0.62 * R * Math.cos(mid)) * 100 / 140).toFixed(2) + "%;top:" + (items.length === 1 ? 50 : 50 + (0.62 * R * Math.sin(mid)) * 100 / 140).toFixed(2) + '%">' + items[i][1] + "</span>";
+    lg += '<div class="lg' + act + '"' + at + '><i style="background:' + c + '"></i><span class="n">' + esc(items[i][0]) + '</span><span class="c">' + items[i][1] + " · " + Math.round(f * 100) + " %</span>" + (items[i][2] ? '<span class="lb" style="visibility:hidden"></span>' : listBtn(ci, items[i][0])) + "</div>";
   }
   return '<div class="pie"><div class="pw"><svg class="psv" viewBox="0 0 140 140" role="img" aria-label="' + esc(title) + '">' + sv + '</svg>' + tt + '</div><div class="lgs">' + lg + "</div></div>";
 }
 var ICO = {
   bar: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="8.5" width="3" height="5.75"/><rect x="6.5" y="2.5" width="3" height="11.75"/><rect x="11.25" y="5.5" width="3" height="8.75"/></svg>',
+  info: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4"/><circle cx="8" cy="4.9" r=".4" fill="currentColor"/></svg>',
+  list: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h8M2 7h5M2 10.5h4"/><circle cx="11" cy="10" r="2.6"/><path d="M13 12l1.8 1.8"/></svg>',
   pie: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 8V1.75M8 8l4.4 4.4"/></svg>'
 };
 function vbtn(key, v, mode) {
@@ -316,104 +432,113 @@ function fitPies() {
     }
   }
 }
+// Graphiques affichés (réinitialisé à chaque rendu) : permet d'ouvrir la liste des produits d'une valeur
+var CHARTS = [];
+function chartReg(o) { CHARTS.push(o); return CHARTS.length - 1; }
+function listBtn(ci, k) {
+  return '<button type="button" class="lb" data-a="list" data-c="' + ci + '" data-k="' + esc(k) + '" title="Voir les produits" aria-label="Voir les produits : ' + esc(k) + '">' + ICO.list + "</button>";
+}
+// Valeurs "non renseignées", toujours placées en bas des graphiques
+function isNR(k) { return k === "(non renseigné)" || k === "Non renseignée"; }
 function bars(title, rows, fn, ord) {
-  var counts = countBy(rows, fn), keys = [], k, i, mx = 0, tot = 0, key = TAB + "|" + title, mode = CS[key] || "bar", lab, h;
+  var counts = countBy(rows, fn), keys = [], k, i, mx = 0, tot = 0, key = TAB + "|" + title, mode = fn.multi ? "bar" : (CS[key] || "bar"), lab, h, ci;
   for (k in counts) { if (counts.hasOwnProperty(k)) { keys.push(k); tot += counts[k]; if (counts[k] > mx) { mx = counts[k]; } } }
   keys.sort(function (a, b) {
     var ia, ib;
+    if (isNR(a) !== isNR(b)) { return isNR(a) ? 1 : -1; }
     if (ord) { ia = ord.indexOf(a); ib = ord.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }
     return counts[b] - counts[a];
   });
-  h = '<div class="box"><div class="bh"><h2>' + esc(title) + '</h2><span class="vt" role="group" aria-label="Type de graphique">' + vbtn(key, "bar", mode) + vbtn(key, "pie", mode) + "</span></div>";
+  h = '<div class="box"><div class="bh"><h2>' + esc(title) + '</h2><span class="vt" role="group" aria-label="Type de graphique">' + (fn.multi ? "" : vbtn(key, "bar", mode) + vbtn(key, "pie", mode)) + "</span></div>";
+  if (fn.multi) { h += '<div class="note" style="margin:-4px 0 8px">Un produit rattaché à plusieurs valeurs est compté dans chacune d\'elles.</div>'; }
   if (!keys.length) { return h + '<div class="empty">Aucune donnée</div></div>'; }
-  if (mode === "pie") { return h + pieHtml(keys, counts, tot, title, fn) + "</div>"; }
+  ci = chartReg({ title: title, rows: rows, keys: keys, match: function (k) { return mk(fn, k); }, label: function (k) { return counts[k] + " produit" + (counts[k] > 1 ? "s" : ""); } });
+  if (mode === "pie") { return h + pieHtml(keys, counts, tot, title, fn, ci) + "</div>"; }
   for (i = 0; i < keys.length; i++) {
     lab = title + " : " + keys[i];
-    h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, mk(fn, keys[i])) + '" title="Cliquer pour filtrer"><div class="n">' + esc(keys[i]) + '</div><div class="t"><div class="f" style="width:' + Math.round(counts[keys[i]] * 100 / mx) + '%"></div></div><div class="c">' + counts[keys[i]] + "</div></div>";
+    h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, mk(fn, keys[i])) + '" title="Cliquer pour filtrer"><div class="n">' + esc(keys[i]) + '</div><div class="t"><div class="f" style="width:' + Math.round(counts[keys[i]] * 100 / mx) + '%"></div></div><div class="c">' + counts[keys[i]] + "</div>" + listBtn(ci, keys[i]) + "</div>";
   }
   return h + "</div>";
 }
-var TB = {}, TS = {}, TBN = 0;
-function tstate(k) { if (!TS[k]) { TS[k] = { open: true, all: false, q: "", col: -1, dir: 1 }; } return TS[k]; }
-function tbl(title, rows, cols, limit) {
-  var id = "t" + (TBN++), st = tstate(TAB + "|" + title);
-  TB[id] = { title: title, rows: rows, cols: cols, limit: limit, st: st };
-  return '<div class="box tbx" id="' + id + '"><div class="th"><button type="button" class="tbtn" aria-expanded="true" data-a="open" data-t="' + id + '"><span class="chev"></span>' + esc(title) +
-    ' <span class="fr-badge fr-badge--sm fr-badge--info" id="' + id + 'n"></span></button><input type="text" class="tq fr-input" data-t="' + id + '" placeholder="Filtrer cette liste" value="' + esc(st.q) + '"></div><div id="' + id + 'b"></div></div>';
+// Barre double : partie claire = total du groupe (ex. produits actifs du département), partie foncée = sous-ensemble (ex. homologués)
+// Le texte à droite donne « sous-ensemble / total · taux ». Un clic filtre sur le sous-ensemble du groupe.
+function barsRatio(title, rows, fnKey, fnPart, legend) {
+  var tot = countBy(rows, fnKey), part = countBy(sel(fnPart, rows), fnKey), keys = [], k, i, mx = 0, lab, h, p, t, f, ci;
+  for (k in tot) { if (tot.hasOwnProperty(k)) { keys.push(k); if (tot[k] > mx) { mx = tot[k]; } } }
+  keys.sort(function (a, b) {
+    if (isNR(a) !== isNR(b)) { return isNR(a) ? 1 : -1; }
+    return ((part[b] || 0) - (part[a] || 0)) || (tot[b] - tot[a]);
+  });
+  h = '<div class="box"><div class="bh"><h2>' + esc(title) + "</h2></div>" +
+    '<div class="note" style="margin:-4px 0 8px"><i class="lgd lgd-f"></i>' + esc(legend[0]) + ' <i class="lgd lgd-l"></i>' + esc(legend[1]) + "</div>";
+  if (!keys.length) { return h + '<div class="empty">Aucune donnée</div></div>'; }
+  ci = chartReg({ title: title, rows: rows, keys: keys, extra: legend[2],
+    match: function (key) { return function (r) { return keysOf(fnKey, r).indexOf(key) !== -1; }; },
+    sort: function (a, b) { return (fnPart(b) ? 1 : 0) - (fnPart(a) ? 1 : 0); },
+    label: function (key) { return (part[key] || 0) + " " + legend[0].toLowerCase() + " sur " + tot[key] + " produits"; } });
+  for (i = 0; i < keys.length; i++) {
+    k = keys[i]; p = part[k] || 0; t = tot[k]; lab = title + " : " + k;
+    f = (function (key) { return function (r) { return fnPart(r) && keysOf(fnKey, r).indexOf(key) !== -1; }; })(k);
+    h += '<div class="bar' + (isAct(lab) ? " act" : "") + '" data-d="' + reg(lab, f) + '" title="' + esc(k) + " : " + p + " sur " + t + ' (cliquer pour filtrer)"><div class="n">' + esc(k) + '</div><div class="t">' +
+      '<div class="lt" style="width:' + Math.round(t * 100 / mx) + '%"><div class="f" style="width:' + (t ? Math.round(p * 100 / t) : 0) + '%"></div></div></div>' +
+      '<div class="c cr">' + p + "<span> / " + t + " · " + (t ? Math.round(p * 100 / t) : 0) + " %</span></div>" + listBtn(ci, k) + "</div>";
+  }
+  return h + "</div>";
 }
-function sortKey(s) {
-  var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (m) { return +(m[3] + m[2] + m[1]); }
-  if (/^-?\d+([.,]\d+)?\s*%?$/.test(s)) { return parseFloat(s.replace(",", ".")); }
-  return null;
+
+// Fenêtre listant les produits d'une valeur de graphique (bouton au survol de la ligne)
+var POP = null;
+function activeFilters() {
+  var p = [];
+  if (F.sdir.length) { p.push("Sous-direction : " + F.sdir.join(", ")); }
+  if (F.dept.length) { p.push("Département : " + F.dept.join(", ")); }
+  if (F.users.length) { p.push("Utilisateurs : " + F.users.join(", ")); }
+  if (DRILL) { p.push(DRILL.label); }
+  return p.length ? "Filtres actifs : " + p.join(" · ") : "Aucun filtre actif";
 }
-function drawTable(id) {
-  var t = TB[id], st = t.st, items = [], i, j, c, q = norm(st.q), h, n, box = document.getElementById(id);
-  box.className = "box tbx" + (st.open ? "" : " closed");
-  box.getElementsByTagName("button")[0].setAttribute("aria-expanded", st.open ? "true" : "false");
-  for (i = 0; i < t.rows.length; i++) {
-    c = [];
-    for (j = 0; j < t.cols.length; j++) { c.push(String(t.cols[j][1](t.rows[i]))); }
-    if (q === "" || norm(c.join(" ")).indexOf(q) !== -1) { items.push({ r: t.rows[i], c: c }); }
-  }
-  document.getElementById(id + "n").textContent = items.length === t.rows.length ? t.rows.length : items.length + " / " + t.rows.length;
-  if (st.col >= 0) {
-    items.sort(function (a, b) {
-      var x = a.c[st.col], y = b.c[st.col], kx, ky, r;
-      if (x === y) { return 0; }
-      if (x === "") { return 1; }
-      if (y === "") { return -1; }
-      kx = sortKey(x); ky = sortKey(y);
-      r = (kx !== null && ky !== null) ? kx - ky : x.localeCompare(y, "fr");
-      return r * st.dir;
-    });
-  }
-  if (!st.open) { document.getElementById(id + "b").innerHTML = ""; return; }
-  n = (st.all || !t.limit) ? items.length : Math.min(t.limit, items.length);
-  var withFiche = t.rows.length > 0 && typeof t.rows[0].id === "number";
-  h = '<div class="tw"><table><tr>';
-  for (j = 0; j < t.cols.length; j++) {
-    h += '<th class="sh" data-a="sort" data-t="' + id + '" data-c="' + j + '">' + esc(t.cols[j][0]) + (st.col === j ? (st.dir === 1 ? " \u25B2" : " \u25BC") : "") + "</th>";
-  }
-  if (withFiche) { h += '<th class="fc"></th>'; }
-  h += "</tr>";
-  for (i = 0; i < n; i++) {
-    h += (REDON && lowC(items[i].r)) ? '<tr class="rd">' : "<tr>";
-    for (j = 0; j < t.cols.length; j++) { h += "<td>" + esc(items[i].c[j]) + "</td>"; }
-    if (withFiche) { h += '<td class="fc"><button type="button" class="lk fk" data-a="fiche" data-r="' + items[i].r.id + '" title="Ouvrir la fiche du produit dans Grist">Fiche</button></td>'; }
-    h += "</tr>";
-  }
-  if (!items.length) { h += '<tr><td colspan="' + (t.cols.length + (withFiche ? 1 : 0)) + '" class="empty">Aucun produit.</td></tr>'; }
-  h += "</table></div>";
-  if (t.limit && items.length > t.limit) {
-    h += '<div class="note"><button type="button" class="lk" data-a="all" data-t="' + id + '">' + (st.all ? "Réduire la liste" : "Afficher les " + items.length + " produits (" + t.limit + " affichés)") + "</button></div>";
-  }
-  document.getElementById(id + "b").innerHTML = h;
+function openList(ci, k, opener) { if (!CHARTS[ci]) { return; } POP = { c: CHARTS[ci], k: k, q: "", opener: opener }; drawPop(); }
+function closePop() {
+  var o = POP && POP.opener; POP = null;
+  document.getElementById("pop").hidden = true; document.getElementById("pop").innerHTML = "";
+  if (o && document.body.contains(o)) { o.focus(); }
 }
+function drawPop() {
+  var c = POP.c, i, h = "", el = document.getElementById("pop");
+  for (i = 0; i < c.keys.length; i++) { h += '<button type="button" data-pk="' + esc(c.keys[i]) + '"' + (c.keys[i] === POP.k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">" + esc(c.keys[i]) + "</button>"; }
+  el.innerHTML = '<div class="pm" role="dialog" aria-modal="true" aria-labelledby="pmt"><div class="pmh"><div><h2 id="pmt">' + esc(POP.k) + " · " + esc(c.label(POP.k)) + "</h2>" +
+    '<p class="pms">' + esc(c.title) + " · " + esc(activeFilters()) + '</p></div><button type="button" class="pmx" data-pa="close" aria-label="Fermer">\u2715</button></div>' +
+    '<div class="pch" role="group" aria-label="Valeurs du graphique">' + h + "</div>" +
+    '<input type="text" class="fr-input pmq" id="pmq" placeholder="Filtrer la liste" aria-label="Filtrer la liste" value="' + esc(POP.q) + '"><div class="pml" id="pml"></div></div>';
+  el.hidden = false;
+  drawPopList();
+  document.getElementById("pmq").focus();
+}
+function drawPopList() {
+  var c = POP.c, q = norm(POP.q), rows = sel(c.match(POP.k), c.rows), h = "", i, r;
+  rows.sort(function (a, b) { return (c.sort ? c.sort(a, b) : 0) || P(a).localeCompare(P(b), "fr"); });
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i];
+    if (q !== "" && norm(P(r)).indexOf(q) === -1) { continue; }
+    h += '<tr><td class="pp">' + esc(P(r)) + '</td><td class="pd">' + esc(deptOf(r)) + "</td>" + (c.extra ? '<td class="pd">' + esc(c.extra[1](r)) + "</td>" : "") +
+      '<td class="pf">' + (typeof r.id === "number" ? '<button type="button" class="lk" data-pf="' + r.id + '" title="Ouvrir la fiche du produit dans Grist">Fiche</button>' : "") + "</td></tr>";
+  }
+  document.getElementById("pml").innerHTML = h ? "<table>" + h + "</table>" : '<p class="empty" style="padding:8px 0">Aucun produit.</p>';
+}
+// Ouvre la fiche du produit dans Grist (déplace le curseur puis affiche la vue fiche)
 function openFiche(id) {
   var fail = function (e) { showError("Ouverture de la fiche impossible : " + (e && e.message ? e.message : e)); };
   try {
     Promise.resolve(grist.setCursorPos({ rowId: id })).then(function () {
+      closePop();
       setTimeout(function () { try { Promise.resolve(grist.commandApi.run("viewAsCard")).catch(fail); } catch (e) { fail(e); } }, 150);
     }).catch(fail);
   } catch (e) { fail(e); }
 }
-function tableAction(n) {
-  var a = n.getAttribute("data-a"), id, st, j;
-  if (a === "fiche") { openFiche(+n.getAttribute("data-r")); return; }
-  if (a === "view") { CS[n.getAttribute("data-k")] = n.getAttribute("data-v"); render(); return; }
-  id = n.getAttribute("data-t"); st = TB[id].st;
-  if (a === "open") { st.open = !st.open; }
-  if (a === "all") { st.all = !st.all; }
-  if (a === "sort") { j = +n.getAttribute("data-c"); if (st.col === j) { st.dir = -st.dir; } else { st.col = j; st.dir = 1; } }
-  drawTable(id);
-}
+
 function sel(fn, rows) { var o = [], i; for (i = 0; i < rows.length; i++) { if (fn(rows[i])) { o.push(rows[i]); } } return o; }
 function P(r) { return T(r, COL.produit); }
-function pc(c, sc) { return function (r) { var p = pct(r, c, sc); return p === null ? "" : p + " %"; }; }
 function tx(c) { return function (r) { return T(r, c); }; }
 function lst(c) { return function (r) { return toList(r[c]).join(", "); }; }
-var C_BASE = [["Produit", P], ["Statut", tx("Statut_actuel")], ["Département", tx("Departement_SDPC")], ["Criticité", tx("Criticite")]];
 
 // Onglets
 function avgC(rows) {
@@ -421,51 +546,29 @@ function avgC(rows) {
   for (i = 0; i < rows.length; i++) { p = pct(rows[i], COL.compl, SC); if (p !== null) { s += p; n++; } }
   return n ? Math.round(s / n) + " %" : "-";
 }
-function dFin(r) { return fmtDate(toDate(r[COL.homolFin])); }
-function homol3(r) { var d = toDate(r[COL.homolFin]), l = new Date(); l.setMonth(l.getMonth() + 3); return d !== null && d <= l; }
-function mkS(w) { return function (r) { return statutIs(r, w); }; }
+function dFin(r) { return fmtDate(finC(r)); }
 function mkF(c) { return function (r) { return !filled(r, c); }; }
+// Volumétrie : ordre croissant de la liste de choix Grist, "N/A" placé en fin de liste
+function volOrder() {
+  var ch = (CHOICES[COL.users] || []).filter(function (x) { return norm(x) !== "n/a"; });
+  return ch.length ? ch.concat(["N/A"]) : null;
+}
 function vOverview(rows) {
-  var al = [["Homologation à échéance (" + CFG.moisHomol + " mois)", homolBientot, [["Fin de validité", dFin]]],
-    ["Complétion faible (< " + CFG.complFaible + " %)", complBas, [["Complétion", pc(COL.compl, SC)]]],
-    ["Obsolètes ou en décommissionnement", isObso, [["Obsolescence", tx(COL.obso)]]],
-    ["Non mis à jour depuis " + CFG.joursMaj + " jours", vieux, [["Dernière MAJ", function (r) { return fmtDate(majDate(r)); }]]],
-    ["Critiques non inscrits au PCA", noPca, [["PCA", tx(COL.pca)]]]], h, i;
-  h = kpis(rows, [["Produits dans la sélection", rows.length], ["Produits actifs", isActive], ["Produits stratégiques", isStrat], ["Critiques ou essentiels", isCrit],
-    ["Complétion moyenne", avgC(rows)], ["Produits à compléter", function (r) { return complBas(r) || videsCrit(r); }, 1]]);
-  h += '<div class="cols">' + bars("Produits par statut actuel", rows, tx(COL.statut)) + bars("Produits par département", rows, tx(COL.dept)) + "</div>";
-  for (i = 0; i < al.length; i++) { h += tbl("Alerte : " + al[i][0], sel(al[i][1], rows), [["Produit", P], ["Département", tx(COL.dept)]].concat(al[i][2]), 8); }
-  return h;
-}
-function vPortfolio(rows) {
-  var K = [["En cadrage", "cadrage"], ["En build", "build"], ["En amélioration continue", "amelioration"], ["En MCO", "mco"], ["En transfert", "transfert"], ["À décommissionner", "adecom"], ["Décommissionnés", "decom"]], it = [["Produits", rows.length]], i;
-  for (i = 0; i < K.length; i++) { it.push([K[i][0], mkS(K[i][1])]); }
-  return kpis(rows, it) + '<div class="cols">' + bars("Cycle de vie", rows, tx(COL.statut)) + bars("Département", rows, tx(COL.dept)) + "</div>" +
-    tbl("Produits", rows, C_BASE.concat([["Stratégique", function (r) { return isStrat(r) ? "Oui" : "Non"; }], ["Complétion", pc(COL.compl, SC)], ["Dernière MAJ", function (r) { return fmtDate(majDate(r)); }]]), 150);
-}
-function vRisks(rows) {
-  return kpis(rows, [["Produits homologués", homolOk], ["Homologations en cours", homolEnCours], ["Échéance < 3 mois", homol3, 1], ["Échéance < " + CFG.moisHomol + " mois", homolBientot, 1],
-    ["RGAA < " + CFG.rgaaSeuil + " %", rgaaBas, 1], ["Critiques sans PCA", noPca, 1], ["Produits obsolètes", isObso, 1], ["Champs critiques manquants", videsCrit, 1]]) +
-    tbl("Produits critiques sans PCA", sel(noPca, rows), C_BASE.concat([["PCA", tx(COL.pca)]]), 50) +
-    tbl("Conformité RGAA insuffisante", sel(rgaaBas, rows), C_BASE.concat([["RGAA", pc(COL.rgaa, SR)]]), 50) +
-    tbl("Obsolètes ou à décommissionner", sel(isObso, rows), C_BASE.concat([["Obsolescence", tx(COL.obso)]]), 50);
+  var h = kpis(rows, [["Produits dans la sélection", rows.length], ["Produits actifs", isActive, 0, activeTip()], ["Complétion moyenne", avgC(rows)]]) +
+    '<div class="cols">' + bars("Produits par statut actuel", rows, tx(COL.statut)) + bars("Produits par département", rows, deptOf) +
+    bars("Produits par typologie", rows, multi(COL.typo));
+  if (COL.users !== "") { h += bars("Produits par volumétrie d'utilisateurs", rows, tx(COL.users), volOrder()); }
+  return h + "</div>";
 }
 function vDirection(rows) {
-  var g = {}, keys = [], list = [], i, k;
-  for (i = 0; i < rows.length; i++) { k = T(rows[i], COL.dir) || "(non renseigné)"; if (!g[k]) { g[k] = []; keys.push(k); } g[k].push(rows[i]); }
-  keys.sort(function (a, b) { return g[b].length - g[a].length; });
-  for (i = 0; i < keys.length; i++) { list.push({ k: keys[i], rows: g[keys[i]] }); }
-  var c = function (fn) { return function (x) { return cnt(x.rows, fn); }; };
-  return kpis(rows, [["Produits dans la sélection", rows.length], ["Directions métier", keys.length], ["Produits sans direction renseignée", mkF(COL.dir), 1], ["Complétion moyenne", avgC(rows)]]) +
-    '<div class="cols">' + bars("Produits par direction métier", rows, tx(COL.dir)) + bars("Critiques ou essentiels par direction", sel(isCrit, rows), tx(COL.dir)) + "</div>" +
-    tbl("Synthèse par direction métier", list, [["Direction métier", function (x) { return x.k; }], ["Produits", function (x) { return x.rows.length; }], ["Actifs", c(isActive)],
-      ["Stratégiques", c(isStrat)], ["Critiques / essentiels", c(isCrit)], ["Complétion moy.", function (x) { return avgC(x.rows); }], ["Complétion < " + CFG.complFaible + " %", c(complBas)],
-      ["Critiques sans PCA", c(noPca)], ["Homologation < " + CFG.moisHomol + " mois", c(homolBientot)], ["Obsolètes", c(isObso)]]) +
-    tbl("Produits", rows, [["Produit", P], ["Direction métier", tx(COL.dir)], ["Département", tx(COL.dept)], ["Criticité", tx(COL.crit)], ["Complétion", pc(COL.compl, SC)]], 100);
+  var dirs = multi(COL.dir), seen = {}, nb = 0, i, j, ks;
+  for (i = 0; i < rows.length; i++) { ks = toList(rows[i][COL.dir]); for (j = 0; j < ks.length; j++) { if (!seen[ks[j]]) { seen[ks[j]] = true; nb++; } } }
+  return kpis(rows, [["Produits dans la sélection", rows.length], ["Directions métier", nb], ["Produits sans direction renseignée", mkF(COL.dir), 1], ["Complétion moyenne", avgC(rows)]]) +
+    '<div class="cols">' + bars("Produits par direction métier", rows, dirs) + bars("Critiques ou essentiels par direction", sel(isCrit, rows), dirs) + "</div>";
 }
-function joursRest(r) { var d = toDate(r[COL.homolFin]); return d === null ? null : Math.round((d - new Date()) / 86400000); }
+function joursRest(r) { var d = finC(r); return d === null ? null : Math.round((d - new Date()) / 86400000); }
 function expir(r) { var j = joursRest(r); return j !== null && j < 0; }
-function ech(n) { return function (r) { var j = joursRest(r); return j !== null && j >= 0 && j <= n; }; }
+function ech(a, b) { return function (r) { var j = joursRest(r); return j !== null && j > a && j <= b; }; }
 function tranche(r) {
   var j = joursRest(r);
   if (j === null) { return "Non renseignée"; }
@@ -475,55 +578,90 @@ function tranche(r) {
   if (j <= 365) { return "6-12 mois"; }
   return "Plus de 12 mois";
 }
-function dateKo(r) { var d = toDate(r[COL.homolDeb]), f = toDate(r[COL.homolFin]); return (d !== null && f !== null && d > f) || (homolOk(r) && f === null); }
-function critRisque(r) { return isCrit(r) && (!homolOk(r) || expir(r)); }
+// Vue Homologations : périmètre = produits actifs ; statuts exclusifs (statut consolidé)
+function actif(fn) { return function (r) { return isActive(r) && fn(r); }; }
+function isC(v) { return actif(function (r) { return homolC(r) === v; }); }
+function avecEtude(rs) { var n = cnt(rs, etudeActive); return n ? "dont " + n + " avec étude en cours" : ""; }
+var TIP_C = "Statut consolidé : la dernière étude de la table Études d'homologation prime sur la fiche produit. " +
+  "Un produit homologué qui fait l'objet d'une nouvelle étude reste compté comme homologué.";
+var TIP_E = "Date de fin la plus récente entre la fiche produit et la dernière étude homologuée.\n" +
+  "Étude en cours : étude demandée, à lancer, en cours ou en finalisation.";
 function vHomol(rows) {
-  var st = tstate("homol|Échéances d'homologation"), hasFin = function (r) { return toDate(r[COL.homolFin]) !== null; };
-  if (!st.init) { st.init = true; st.col = 6; st.dir = 1; }
-  var base = [["Produit", P], ["Direction métier", tx(COL.dir)], ["Criticité", tx(COL.crit)], ["Statut d'homologation", tx(COL.homol)]];
-  var dates = [["Début", function (r) { return fmtDate(toDate(r[COL.homolDeb])); }], ["Fin de validité", dFin], ["Jours restants", function (r) { var j = joursRest(r); return j === null ? "" : j; }]];
-  var ano = [["Anomalie", function (r) { return homolOk(r) && toDate(r[COL.homolFin]) === null ? "Homologué sans date de fin" : "Début postérieur à la fin"; }]];
-  return kpis(rows, [["Produits homologués", homolOk], ["Homologations en cours", homolEnCours], ["Homologations expirées", expir, 1], ["Échéance sous 3 mois", ech(90), 1],
-    ["Échéance sous 6 mois", ech(180), 1], ["Sans date de fin", function (r) { return !hasFin(r); }, 1], ["Statut non renseigné", mkF(COL.homol), 1], ["Critiques non homologués ou expirés", critRisque, 1]]) +
-    '<div class="cols">' + bars("Statut d'homologation", rows, tx(COL.homol)) +
-    bars("Échéances par tranche de validité", rows, tranche, ["Expirée", "0-3 mois", "3-6 mois", "6-12 mois", "Plus de 12 mois", "Non renseignée"]) +
-    bars("Critiques ou essentiels : statut", sel(isCrit, rows), tx(COL.homol)) + "</div>" +
-    tbl("Échéances d'homologation", sel(hasFin, rows), base.concat(dates)) +
-    tbl("Critiques ou essentiels non homologués ou expirés", sel(critRisque, rows), base.concat(dates), 50) +
-    tbl("Contrôle qualité des dates", sel(dateKo, rows), base.concat(dates, ano), 50);
+  var act = sel(isActive, rows), hasFin = actif(function (r) { return finC(r) !== null; }), ordT = ["Expirée", "0-3 mois", "3-6 mois", "6-12 mois", "Plus de 12 mois"];
+  if (CS["homol|Études par démarche"] === undefined) { CS["homol|Études par démarche"] = "pie"; }
+  return '<p class="note" style="margin:0 0 8px">Périmètre : produits actifs (' + act.length + ").</p>" +
+    kpis(rows, [["Applications homologuées", isC("Homologuée"), 0, TIP_C, function (rs) { var n = cnt(rs, rehomol); return n ? "dont " + n + " en cours de réhomologation" : ""; }],
+      ["En cours d'homologation", isC("En cours d'homologation"), 0, TIP_C], ["À lancer", isC("À lancer"), 0, TIP_C],
+      ["Analyse de risques uniquement", isC("Analyse de risques uniquement")],
+      ["Non engagées", isC("Non engagée"), 0, "Regroupe « Homologation non engagée » et « Homologation non engagée (en attente de la migration du SI) »."],
+      ["Non applicable", isC("Non applicable")]]) +
+    kpis(rows, [["Homologations expirées", actif(expir), 1, TIP_E, avecEtude], ["Échéance sous 3 mois", actif(ech(-1, 90)), 1, TIP_E, avecEtude],
+      ["Échéance entre 3 et 6 mois", actif(ech(90, 180)), 1, TIP_E, avecEtude]]) +
+    '<div class="cols">' + bars("Échéances de fin d'homologation", sel(hasFin, rows), tranche, ordT) +
+    barsRatio("Applications homologuées par département", act, deptOf, isC("Homologuée"), ["Homologuées", "Produits actifs du département", ["Statut d'homologation", homolC]]) +
+    bars("Études en cours par statut", sel(actif(etudeActive), rows), function (r) { return etu(r).statut; }, ["Demandée", "À lancer", "En cours", "Finalisation"]) +
+    bars("Études par démarche", sel(actif(etudeActive), rows), function (r) { return etu(r).demarche; }, ["Simplifiée", "Intermédiaire", "Renforcée", "À définir"]) + "</div>";
 }
-function vMaturity(rows) {
-  var it = [], g = "", i;
-  for (i = 0; i < DIMS.length; i++) { it.push(["Sans " + DIMS[i][0], mkF(COL[DIMS[i][1]]), 1]); }
-  it.push(["Maturité incomplète", matInc, 1]); it.push(["Complétion moyenne", avgC(rows)]);
-  for (i = 0; i < DIMS.length; i++) { g += bars(DIMS[i][0], rows, tx(COL[DIMS[i][1]])); }
-  return kpis(rows, it) + '<div class="cols">' + g + "</div>" + tbl("Produits à données de maturité incomplètes", sel(matInc, rows), C_BASE.concat([["Complétion", pc(COL.compl, SC)]]), 100);
-}
-var VIEWS = { overview: vOverview, portfolio: vPortfolio, risks: vRisks, homol: vHomol, direction: vDirection, maturity: vMaturity };
+// Pages en préparation : bandeau en haut de page
+function wipBanner() { return '<div class="wipb">\u2699\ufe0f En cours de construction <span>: cette page peut encore évoluer.</span></div>'; }
+function sec(t) { return '<h2 class="sec">' + esc(t) + "</h2>"; }
+function eqC(c, v) { return actif(function (r) { return T(r, c) === v; }); }
 
+// RGAA (périmètre : produits actifs)
+function rgaaP(r) { var p = pct(r, COL.rgaa, SR); return (p === null || p < 0) ? null : p; } // valeur négative = non mesuré
+function rgaaIn(a, b) { return actif(function (r) { var p = rgaaP(r); return p !== null && p >= a && p <= b; }); }
+// Ancienneté de la déclaration en années (dates futures ignorées)
+function declAge(r) { var d = toDate(r[COL.rgaaDate]), a; if (!d) { return null; } a = (new Date() - d) / 31557600000; return a < 0 ? null : a; }
+function declIn(a, b) { return actif(function (r) { var x = declAge(r); return x !== null && x >= a && x < b; }); }
+function vRgaa(rows) {
+  var act = sel(isActive, rows), mes = sel(function (r) { return rgaaP(r) !== null; }, act), s = 0, i, lab = { "oui": "Avec déclaration", "non": "Sans déclaration", "n/a": "Non applicable" }, dec = [], ch;
+  for (i = 0; i < mes.length; i++) { s += rgaaP(mes[i]); }
+  ch = CHOICES[COL.rgaaDecl] || ["✅ Oui", "❌ Non", "N/A"];
+  for (i = 0; i < ch.length; i++) { dec.push([lab[norm(ch[i]).replace(/[^a-z\/]/g, "")] || ch[i], eqC(COL.rgaaDecl, ch[i]), /non/i.test(ch[i]) && !/n\/a/i.test(ch[i]) ? 1 : 0, "Valeur Grist : « " + ch[i] + " »"]); }
+  dec.sort(function (a, b) { var o = ["Avec déclaration", "Sans déclaration", "Non applicable"]; return o.indexOf(a[0]) - o.indexOf(b[0]); });
+  return wipBanner() + '<p class="note" style="margin:0 0 8px">Périmètre : produits actifs (' + act.length + ").</p>" +
+    sec("Déclaration d'accessibilité") + kpis(rows, dec) +
+    sec("Taux de conformité") + kpis(rows, [["Taux moyen", mes.length ? Math.round(s / mes.length) + " %" : "-", 0, "Moyenne des taux de conformité renseignés (" + mes.length + " produits)."],
+      ["Totalement conformes (100 %)", rgaaIn(100, 100)], ["Partiellement conformes (50 à 99 %)", rgaaIn(50, 99)], ["Non conformes (moins de 50 %)", rgaaIn(0, 49), 1]]) +
+    sec("Date de déclaration") + kpis(rows, [["Moins d'un an", declIn(0, 1)], ["Entre 1 et 3 ans", declIn(1, 3)], ["Plus de 3 ans", declIn(3, 1e9), 1, "Ancienneté calculée à partir de la date de déclaration RGAA ; les dates futures ne sont pas comptées."]]);
+}
+
+// Maturité produit : une ligne de tuiles par dimension (niveaux de la liste de choix Grist)
+var DIMS = [["Vision & stratégie", "vis"], ["Connaissance utilisateurs & design", "usr"], ["Mesure d'impact", "imp"], ["Delivery & itération", "del"]];
+function vMaturity(rows) {
+  var act = sel(isActive, rows), h = "", i, j, c, ch, it, ev;
+  ev = cnt(act, function (r) { for (var k = 0; k < DIMS.length; k++) { if (T(r, COL[DIMS[k][1]]) !== "") { return true; } } return false; });
+  for (i = 0; i < DIMS.length; i++) {
+    c = COL[DIMS[i][1]]; ch = CHOICES[c] || ["Niveau 0 - non adressé", "Niveau 1 - en cours", "Niveau 2 - maîtrisé"]; it = [];
+    for (j = 0; j < ch.length; j++) { it.push([ch[j], eqC(c, ch[j]), /niveau 0/i.test(ch[j]) ? 1 : 0]); }
+    h += sec(DIMS[i][0]) + kpis(rows, it);
+  }
+  return wipBanner() + '<p class="note" style="margin:0 0 8px">Périmètre : produits actifs (' + act.length + "), dont " + ev + " avec au moins une dimension renseignée.</p>" + h;
+}
+var VIEWS = { overview: vOverview, direction: vDirection, homol: vHomol, rgaa: vRgaa, maturity: vMaturity };
+
+function tabLabel(k) { var i; for (i = 0; i < TABS.length; i++) { if (TABS[i][0] === k) { return TABS[i][1]; } } return ""; }
 function render() {
   try {
-    DR = []; TB = {}; TBN = 0;
+    DR = []; CHARTS = [];
     var rows = sel(passF, ALL), i, h = "";
     for (i = 0; i < TABS.length; i++) { h += '<button type="button" class="tb' + (TABS[i][0] === TAB ? " on" : "") + '" data-t="' + TABS[i][0] + '">' + esc(TABS[i][1]) + "</button>"; }
     document.getElementById("tabs").innerHTML = h;
     document.getElementById("count").textContent = rows.length + " produit(s) sur " + ALL.length;
     document.getElementById("drill").innerHTML = DRILL ? '<span class="fr-badge fr-badge--sm fr-badge--blue-ecume">' + esc(DRILL.label) + " \u2715</span>" : "";
-    document.getElementById("ptitle").textContent = "Onglet : " + (TABS[0][0] === TAB ? TABS[0][1] : TABS[[0, 1, 2, 3, 4].filter(function (k) { return TABS[k][0] === TAB; })[0]][1]) + " - " + fmtDate(new Date());
+    document.getElementById("ptitle").textContent = "Onglet : " + tabLabel(TAB) + " - " + fmtDate(new Date());
     document.getElementById("main").innerHTML = VIEWS[TAB](rows);
-    for (i in TB) { if (TB.hasOwnProperty(i)) { drawTable(i); } }
     fitPies();
     setTimeout(fitPies, 60);
   } catch (e) { showError(e.message); }
 }
 
-function lowC(r) { var p = pct(r, COL.compl, SC); return p !== null && p < CFG.complRouge; }
 function csvCell(v) { v = String(v === null || v === undefined ? "" : v); return /[";\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function exportCsv() {
   var rows = sel(passF, ALL), i, j, l = [], line,
-    cols = [["Produit", P], ["Statut actuel", tx(COL.statut)], ["Département", tx(COL.dept)], ["Criticité", tx(COL.crit)],
+    cols = [["Produit", P], ["Statut actuel", tx(COL.statut)], ["Sous-direction", sdirOf], ["Département", deptOf], ["Criticité", tx(COL.crit)],
       ["Stratégique", function (r) { return isStrat(r) ? "Oui" : "Non"; }], ["Complétion (%)", function (r) { var p = pct(r, COL.compl, SC); return p === null ? "" : p; }],
-      ["Dernière mise à jour", function (r) { return fmtDate(majDate(r)); }], ["Homologation", tx(COL.homol)], ["Fin d'homologation", dFin],
+      ["Dernière mise à jour", function (r) { return fmtDate(majDate(r)); }], ["Homologation (fiche produit)", tx(COL.homol)], ["Homologation (consolidée)", homolC], ["Étude en cours", function (r) { return etudeActive(r) ? etu(r).statut : ""; }], ["Fin d'homologation", dFin],
       ["RGAA (%)", function (r) { var p = pct(r, COL.rgaa, SR); return p === null ? "" : p; }], ["PCA", tx(COL.pca)], ["Obsolescence", tx(COL.obso)],
       ["Cible RenovSI 2026", lst(COL.c26)], ["Cible RenovSI 2027", lst(COL.c27)], ["État RenovSI 2026", tx(COL.e26)], ["État PIC", tx(COL.pic)],
       ["Vision & stratégie", tx(COL.vis)], ["Connaissance utilisateurs & design", tx(COL.usr)], ["Mesure d'impact", tx(COL.imp)], ["Delivery & itération", tx(COL.del)]];
@@ -532,7 +670,7 @@ function exportCsv() {
   var blob = new Blob(["\ufeff" + l.join("\r\n")], { type: "text/csv;charset=utf-8" });
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "produits_sdpc.csv";
+  a.download = "produits_dnum.csv";
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function usersOf(r) { return T(r, COL.users); }
@@ -558,19 +696,55 @@ function detectUsers() {
 }
 function usersVals() {
   var v = uniq(COL.users);
+  if (CHOICES[COL.users]) { return v; }
   v.sort(function (a, b) { return (usersRank(a) - usersRank(b)) || (a < b ? -1 : 1); });
   return v;
 }
 function uniq(c) {
   var s = {}, o = [], i, t;
   for (i = 0; i < ALL.length; i++) { t = T(ALL[i], c); if (t !== "" && !s[t]) { s[t] = true; o.push(t); } }
-  return o.sort();
+  return sortChoices(c, o);
 }
-var MS = [["users", "Utilisateurs"], ["dept", "Départements"], ["crit", "Criticités"], ["strat", "Stratégique"]];
+// Ordre des options défini dans la colonne Choice / Choice List de Grist (lu dans les métadonnées du document)
+var CHOICES = {};
+function sortChoices(c, vals) { return sortByList(CHOICES[c], vals); }
+// Trie selon l'ordre d'une liste de référence ; valeurs absentes à la fin, par ordre alphabétique
+function sortByList(ch, vals) {
+  return vals.sort(function (a, b) {
+    var ia = ch ? ch.indexOf(a) : -1, ib = ch ? ch.indexOf(b) : -1;
+    if (ia !== ib) { return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib); }
+    return a.localeCompare(b, "fr");
+  });
+}
+function loadChoices() {
+  var tid;
+  return Promise.resolve(grist.selectedTable && grist.selectedTable.getTableId ? grist.selectedTable.getTableId() : grist.getSelectedTableId()).then(function (t) {
+    tid = t;
+    return Promise.all([grist.docApi.fetchTable("_grist_Tables"), grist.docApi.fetchTable("_grist_Tables_column")]);
+  }).then(function (res) {
+    var tb = res[0], cl = res[1], ref = tb.id[tb.tableId.indexOf(tid)], i, o;
+    for (i = 0; i < cl.id.length; i++) {
+      if (cl.parentId[i] !== ref || !cl.widgetOptions[i]) { continue; }
+      try { o = JSON.parse(cl.widgetOptions[i]); } catch (e) { o = null; }
+      if (o && Array.isArray(o.choices)) { CHOICES[cl.colId[i]] = o.choices; }
+    }
+  }).catch(function (e) {
+    // Sans "accès complet au document", les métadonnées ne sont pas lisibles : on garde l'ordre alphabétique
+    if (window.console) { console.warn("Ordre des choix Grist indisponible :", e && e.message ? e.message : e); }
+  });
+}
+var MS = [["sdir", "Sous-directions"], ["dept", "Départements"], ["users", "Utilisateurs"]];
+function distinct(fn, keep) {
+  var s = {}, o = [], i, t;
+  for (i = 0; i < ALL.length; i++) { if (keep && !keep(ALL[i])) { continue; } t = fn(ALL[i]); if (t !== "" && !s[t]) { s[t] = true; o.push(t); } }
+  return o;
+}
 function msVals(k) {
   var v = [], i, u;
-  if (k === "strat") { return [["oui", "Stratégiques"], ["non", "Non stratégiques"]]; }
-  u = k === "users" ? (COL.users === "" ? [] : usersVals()) : uniq(COL[k]);
+  if (k === "sdir") { u = sortByList(SDIR_ORD, distinct(sdirOf)); }
+  // Départements limités aux sous-directions choisies
+  else if (k === "dept") { u = sortByList(DEPT_ORD, distinct(deptOf, F.sdir.length ? function (r) { return F.sdir.indexOf(sdirOf(r)) !== -1; } : null)); }
+  else { u = COL.users === "" ? [] : usersVals(); }
   for (i = 0; i < u.length; i++) { v.push([u[i], u[i]]); }
   return v;
 }
@@ -582,35 +756,40 @@ function updateMs() {
     el.textContent = (k === "users" && COL.users === "") ? "Utilisateurs : colonne introuvable" : MS[i][1] + (F[k].length ? " (" + F[k].length + ")" : " : tous");
   }
 }
-function buildSelects() {
-  var i, j, k, v, h;
-  for (i = 0; i < MS.length; i++) {
-    k = MS[i][0]; v = msVals(k); h = "<summary></summary><div class=\"mp\">";
-    for (j = 0; j < v.length; j++) { h += '<label><input type="checkbox" data-f="' + k + '" value="' + esc(v[j][0]) + '"' + (F[k].indexOf(v[j][0]) !== -1 ? " checked" : "") + "> " + esc(v[j][1]) + "</label>"; }
-    if (!v.length) { h += '<span class="empty">Aucune valeur</span>'; }
-    document.getElementById("ms-" + k).innerHTML = h + "</div>";
-  }
-  updateMs();
+function buildOne(k) {
+  var v = msVals(k), j, h = "<summary></summary><div class=\"mp\">";
+  for (j = 0; j < v.length; j++) { h += '<label><input type="checkbox" data-f="' + k + '" value="' + esc(v[j][0]) + '"' + (F[k].indexOf(v[j][0]) !== -1 ? " checked" : "") + "> " + esc(v[j][1]) + "</label>"; }
+  if (!v.length) { h += '<span class="empty">Aucune valeur</span>'; }
+  document.getElementById("ms-" + k).innerHTML = h + "</div>";
 }
+function buildSelects() { var i; for (i = 0; i < MS.length; i++) { buildOne(MS[i][0]); } updateMs(); }
 function bind() {
-  document.getElementById("f-q").oninput = function () { F.q = this.value; render(); };
   document.getElementById("filters").onchange = function (e) {
     var k = e.target.getAttribute("data-f"), a = [], i, bx;
     if (!k) { return; }
     bx = document.getElementById("ms-" + k).getElementsByTagName("input");
     for (i = 0; i < bx.length; i++) { if (bx[i].checked) { a.push(bx[i].value); } }
-    F[k] = a; updateMs(); render();
+    F[k] = a;
+    if (k === "sdir") {
+      // On retire les départements qui ne sont plus dans les sous-directions choisies
+      var ok = msVals("dept").map(function (x) { return x[0]; });
+      F.dept = F.dept.filter(function (d) { return ok.indexOf(d) !== -1; });
+      buildOne("dept");
+    }
+    updateMs(); render();
   };
   window.onresize = function () { fitPies(); };
   document.onclick = function (e) {
     var d = document.getElementsByClassName("ms"), i;
     for (i = 0; i < d.length; i++) { if (!d[i].contains(e.target)) { d[i].removeAttribute("open"); } }
   };
-  document.getElementById("f-reset").onclick = function () { DRILL = null; F = { q: "", users: [], dept: [], crit: [], strat: [] }; document.getElementById("f-q").value = ""; buildSelects(); render(); };
+  document.getElementById("f-reset").onclick = function () { DRILL = null; F = emptyF(); buildSelects(); render(); };
   document.getElementById("main").onclick = function (e) {
     var n = e.target, d;
     while (n && n !== this) {
-      if (n.getAttribute && n.getAttribute("data-a")) { tableAction(n); return; }
+      if (String(n.className).indexOf("kinfo") !== -1) { return; }
+      if (n.getAttribute && n.getAttribute("data-a") === "list") { openList(+n.getAttribute("data-c"), n.getAttribute("data-k"), n); return; }
+      if (n.getAttribute && n.getAttribute("data-a") === "view") { CS[n.getAttribute("data-k")] = n.getAttribute("data-v"); render(); return; }
       if (n.getAttribute && n.getAttribute("data-d") !== null) {
         d = DR[+n.getAttribute("data-d")];
         if (d) { DRILL = (DRILL !== null && DRILL.label === d.label) ? null : d; render(); }
@@ -619,23 +798,40 @@ function bind() {
       n = n.parentNode;
     }
   };
-  document.getElementById("main").oninput = function (e) {
-    var n = e.target, id = n.getAttribute("data-t");
-    if (id && TB[id] && String(n.className).indexOf("tq") !== -1) { TB[id].st.q = n.value; drawTable(id); }
-  };
   document.getElementById("drill").onclick = function () { DRILL = null; render(); };
-  document.getElementById("f-red").onchange = function () { REDON = this.checked; render(); };
+  document.getElementById("pop").onclick = function (e) {
+    var n = e.target;
+    if (n === this) { closePop(); return; }
+    while (n && n !== this) {
+      if (n.getAttribute && n.getAttribute("data-pa") === "close") { closePop(); return; }
+      if (n.getAttribute && n.getAttribute("data-pk") !== null) { POP.k = n.getAttribute("data-pk"); POP.q = ""; drawPop(); return; }
+      if (n.getAttribute && n.getAttribute("data-pf") !== null) { openFiche(+n.getAttribute("data-pf")); return; }
+      n = n.parentNode;
+    }
+  };
+  document.getElementById("pop").oninput = function (e) { if (e.target.id === "pmq" && POP) { POP.q = e.target.value; drawPopList(); } };
+  document.addEventListener("keydown", function (e) { if (POP && (e.key === "Escape" || e.key === "Esc")) { closePop(); } });
   document.getElementById("f-csv").onclick = function () { try { exportCsv(); } catch (e) { showError("Export CSV : " + e.message); } };
   document.getElementById("f-pdf").onclick = function () { try { window.print(); } catch (e) { showError("Export PDF : " + e.message); } };
   document.getElementById("tabs").onclick = function (e) { var t = e.target.getAttribute("data-t"); if (t) { TAB = t; render(); } };
 }
 
 try {
+  document.getElementById("ver").textContent = "Version " + VERSION.num + " du " + VERSION.date;
   bind();
-  grist.ready();
+  // Accès complet nécessaire : ordre des choix et table des départements
+  grist.ready({ requiredAccess: "full" });
+  var META_STATE = 0; // 0 = à charger, 1 = en cours, 2 = chargé (ou échec)
+  var refresh = function () {
+    try { SC = scaleOf(COL.compl); SR = scaleOf(COL.rgaa); detectUsers(); buildSelects(); render(); } catch (e) { showError(e.message); }
+  };
   grist.onRecords(function (records) {
-    try { ALL = records || []; SC = scaleOf(COL.compl); SR = scaleOf(COL.rgaa); detectUsers(); buildSelects(); render(); } catch (e) { showError(e.message); }
-  });
+    ALL = records || [];
+    if (META_STATE === 2) { loadEtudes().then(refresh); return; }
+    if (META_STATE === 1) { return; }
+    META_STATE = 1;
+    Promise.all([loadChoices(), loadDepts(), loadEtudes()]).then(function () { META_STATE = 2; refresh(); });
+  }, { includeColumns: "normal", expandRefs: false });
 } catch (e) { showError("Connexion Grist impossible : " + e.message); }
 </script>
 </body>
